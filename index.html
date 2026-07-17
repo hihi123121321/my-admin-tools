@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>교육행정 실무 보조도구 (칼퇴 프로젝트)</title>
+  <style>
+    /* 1. 전체 레이아웃 */
+    body { font-family: "Pretendard", sans-serif; margin: 0; display: flex; min-height: 100vh; background: #f4f6f9; }
+    
+    /* 2. 사이드바 디자인 */
+    .sidebar { width: 240px; background: #111318; color: #fff; display: flex; flex-direction: column; border-right: 1px solid #1e2128; flex-shrink: 0; }
+    .sidebar-header { padding: 28px 24px 20px; }
+    .sidebar-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5a6270; }
+    .sidebar-brand { margin-top: 6px; font-size: 1rem; font-weight: 600; color: #e8eaed; letter-spacing: -0.02em; }
+    .sidebar-nav { padding: 8px 12px; flex: 1; }
+    .menu-btn { display: block; width: 100%; background: none; border: none; color: #8b939e; padding: 11px 16px; text-align: left; font-size: 0.875rem; font-family: inherit; cursor: pointer; border-radius: 6px; border-left: 2px solid transparent; transition: all 0.15s; margin-bottom: 2px; }
+    .menu-btn:hover { background: rgba(255, 255, 255, 0.04); color: #c8cdd4; }
+    .menu-btn.active-menu { background: rgba(59, 130, 246, 0.08); color: #e8eaed; border-left-color: #3b82f6; font-weight: 500; }
+    .sidebar-footer { padding: 16px 24px; border-top: 1px solid #1e2128; font-size: 0.7rem; color: #4a5060; }
+    
+    /* 3. 메인 작업 영역 및 공통 폼 디자인 */
+    .main-content { flex: 1; padding: 40px; }
+    .tool-section { display: none; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .tool-section.active { display: block; }
+    h2 { color: #333; margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+    .input-group { margin-bottom: 20px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; color: #555; margin-bottom: 8px; }
+    input[type="date"], input[type="number"], select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    .action-btn { background: #0056b3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .action-btn:hover { background: #004494; }
+    .result-box { margin-top: 20px; padding: 15px; background: #e9f2fd; border: 1px solid #c8dbf4; border-radius: 4px; font-weight: bold; color: #0056b3; }
+
+    /* 4. [신규] 달력 전용 디자인 */
+    .calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+    .day-header { font-weight: bold; padding: 10px 0; background: #f0f4f8; border-radius: 4px; color: #555; }
+    .day-header.sun { color: #e11d48; }
+    .day-header.sat { color: #2563eb; }
+    .calendar-day { padding: 15px 0; border: 1px solid #e2e8f0; border-radius: 4px; cursor: pointer; transition: all 0.2s; background: #fff; font-weight: 500;}
+    .calendar-day:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.05);}
+    .calendar-day.sun { color: #e11d48; }
+    .calendar-day.sat { color: #2563eb; }
+    .calendar-day.empty { background: transparent; border: none; cursor: default; }
+    .calendar-day.empty:hover { transform: none; box-shadow: none; }
+    /* 연가 선택 시 색상 */
+    .calendar-day.leave { background: #10b981; color: white; font-weight: bold; border-color: #059669; }
+    .calendar-summary { margin-top: 20px; padding: 15px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 4px; color: #065f46; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- 왼쪽 메뉴바 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Admin Tools</div>
+      <div class="sidebar-brand">실무 보조도구</div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="menu-btn active-menu" onclick="switchTool('dateCalc', this)">근무일수 / 계약기간</button>
+      <button class="menu-btn" onclick="switchTool('overtimeCalc', this)">초과근무 수당 계산기</button>
+      <button class="menu-btn" onclick="switchTool('travelCalc', this)">국내 출장 여비 계산기</button>
+      <!-- [신규] 달력 메뉴 추가 -->
+      <button class="menu-btn" onclick="switchTool('leaveCalendar', this)">2026 연가 계획표</button>
+      <button class="menu-btn" onclick="switchTool('lunchMenu', this)">점심 메뉴 추천기</button>
+      <button class="menu-btn" onclick="switchTool('memoTool', this)">공문 / 품의 메모장</button>
+    </nav>
+    <div class="sidebar-footer">교육행정 실무 보조</div>
+  </div>
+
+  <!-- 오른쪽 작업 영역 -->
+  <div class="main-content">
+    
+    <!-- 도구 1: 날짜 계산기 -->
+    <div id="dateCalc" class="tool-section active">
+      <h2>근무일수 및 계약기간 계산기</h2>
+      <div class="input-group"><label>시작일</label><input type="date" id="startDate"></div>
+      <div class="input-group"><label>종료일</label><input type="date" id="endDate"></div>
+      <button class="action-btn" onclick="calcDays()">총 일수 계산하기</button>
+      <div id="dateResult" class="result-box">결과가 여기에 표시됩니다.</div>
+    </div>
+
+    <!-- 도구 2: 초과근무 수당 계산기 -->
+    <div id="overtimeCalc" class="tool-section">
+      <h2>초과근무 수당 계산기</h2>
+      <div class="input-group"><label>기본급</label><input type="number" id="basicPay" placeholder="예: 2000000"></div>
+      <div class="input-group"><label>초과근무 시간</label><input type="number" id="overtimeHours" placeholder="시간"></div>
+      <div class="input-group">
+        <label>구분</label>
+        <select id="overtimeType">
+          <option value="1.5">일반 초과 (1.5배)</option>
+          <option value="2.0">야간 초과 (2.0배)</option>
+        </select>
+      </div>
+      <button class="action-btn" onclick="calcOvertime()">수당 계산하기</button>
+      <div id="overtimeResult" class="result-box">결과: 0원</div>
+    </div>
+
+    <!-- 도구 3: 출장 여비 계산기 -->
+    <div id="travelCalc" class="tool-section">
+      <h2>국내 출장 여비 계산기</h2>
+      <div class="input-group"><label>출장 기간 (일수)</label><input type="number" id="travelDays" placeholder="예: 2"></div>
+      <div class="input-group"><label>일비 (1일당 금액)</label><input type="number" id="dailyAllowance" placeholder="예: 20000"></div>
+      <div class="input-group"><label>식비 (1일당 금액)</label><input type="number" id="mealAllowance" placeholder="예: 25000"></div>
+      <div class="input-group"><label>숙박비 (1박당 금액)</label><input type="number" id="lodgingAllowance" placeholder="예: 50000"></div>
+      <button class="action-btn" onclick="calcTravel()">총 여비 계산하기</button>
+      <div id="travelResult" class="result-box">결과: 0원</div>
+    </div>
+
+    <!-- 도구 4: [신규] 2026 연가 계획표 달력 -->
+    <div id="leaveCalendar" class="tool-section">
+      <h2>2026년 연가 계획표</h2>
+      <p style="color:#666; font-size:0.9rem; margin-bottom: 20px;">날짜를 클릭하면 초록색(연가)으로 지정되며, 브라우저를 꺼도 자동 저장됩니다.</p>
+      
+      <!-- 달력 조작 버튼 -->
+      <div class="calendar-controls">
+        <button class="action-btn" style="background:#64748b;" onclick="changeMonth(-1)">◀ 이전 달</button>
+        <h3 id="currentMonthLabel" style="margin:0; font-size:1.5rem; color:#333;">2026년 1월</h3>
+        <button class="action-btn" style="background:#64748b;" onclick="changeMonth(1)">다음 달 ▶</button>
+      </div>
+      
+      <!-- 달력이 그려지는 공간 -->
+      <div class="calendar-grid" id="calendarGrid"></div>
+      
+      <!-- 연가 통계 -->
+      <div class="calendar-summary" id="leaveSummary">2026년 총 연가 사용: 0일</div>
+    </div>
+
+    <!-- 도구 5: 메모장 -->
+    <div id="lunchMenu" class="tool-section">
+      <h2>오늘 점심 뭐 먹지?</h2>
+      <div class="input-group">
+        <label>먹고 싶은 메뉴들 (쉼표로 구분)</label>
+        <input type="text" id="menuList" placeholder="예: 김치찌개, 돈까스, 제육볶음">
+      </div>
+      <button class="action-btn" onclick="pickRandomMenu()">메뉴 랜덤 추천받기</button>
+      <div id="lunchResult" class="result-box">결과가 여기에 표시됩니다.</div>
+    </div>
+    <div id="memoTool" class="tool-section">
+      <h2>공문/품의 임시 메모장</h2>
+      <textarea style="width:100%; height:200px; padding:10px; border:1px solid #ccc; font-family:inherit;"></textarea>
+    </div>
+
+  </div>
+
+  <script>
+    // 1. 메뉴 전환 로직
+    function switchTool(toolId, btnElement) {
+      document.querySelectorAll('.tool-section').forEach(el => el.classList.remove('active'));
+      document.getElementById(toolId).classList.add('active');
+      document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active-menu'));
+      btnElement.classList.add('active-menu');
+    }
+
+    // 2. 날짜 계산 로직
+    function calcDays() {
+      const start = new Date(document.getElementById('startDate').value);
+      const end = new Date(document.getElementById('endDate').value);
+      if (isNaN(start) || isNaN(end)) { document.getElementById('dateResult').innerText = "정확한 날짜를 선택해주세요."; return; }
+      const diffTime = Math.abs(end - start);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; 
+      document.getElementById('dateResult').innerText = `총 계약(근무) 일수는 ${diffDays}일 입니다.`;
+    } 
+
+    // 3. 초과근무 계산 로직
+    function calcOvertime() {
+      const basicPay = parseFloat(document.getElementById('basicPay').value) || 0;
+      const hours = parseFloat(document.getElementById('overtimeHours').value) || 0;
+      const multiplier = parseFloat(document.getElementById('overtimeType').value);
+      const hourlyRate = basicPay / 209;
+      const total = hourlyRate * multiplier * hours;
+      document.getElementById('overtimeResult').innerText = `예상 수당: ${Math.floor(total).toLocaleString()}원`;
+    }
+
+    // 4. 출장 여비 계산 로직
+    function calcTravel() {
+      const days = parseFloat(document.getElementById('travelDays').value) || 0;
+      const daily = parseFloat(document.getElementById('dailyAllowance').value) || 0;
+      const meal = parseFloat(document.getElementById('mealAllowance').value) || 0;
+      const lodging = parseFloat(document.getElementById('lodgingAllowance').value) || 0;
+      const total = (days * daily) + (days * meal) + ((days > 0 ? days - 1 : 0) * lodging);
+      document.getElementById('travelResult').innerText = `총 예상 출장 여비: ${total.toLocaleString()}원`;
+    }
+
+    // 5. [신규] 2026 연가 달력 로직
+    let currentMonth = 0; // 0은 1월, 11은 12월
+    const year = 2026;
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = ''; // 기존 달력 지우기
+
+      // 요일 헤더 그리기
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      days.forEach((day, index) => {
+        const div = document.createElement('div');
+        div.className = 'day-header' + (index === 0 ? ' sun' : index === 6 ? ' sat' : '');
+        div.innerText = day;
+        grid.appendChild(div);
+      });
+
+      // 달력 시작 요일과 마지막 날짜 계산
+      const firstDay = new Date(year, currentMonth, 1).getDay();
+      const daysInMonth = new Date(year, currentMonth + 1, 0).getDate();
+
+      // 1일 이전의 빈 칸 그리기
+      for (let i = 0; i < firstDay; i++) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'calendar-day empty';
+        grid.appendChild(emptyDiv);
+      }
+
+      // 내 컴퓨터에 저장된 연가 데이터 불러오기
+      const savedLeaves = JSON.parse(localStorage.getItem('leaves_2026')) || [];
+
+      // 날짜 채우기
+      for (let i = 1; i <= daysInMonth; i++) {
+        const dayDiv = document.createElement('div');
+        // 날짜를 YYYY-MM-DD 형식으로 만들기
+        const currentDateStr = `${year}-${String(currentMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+        const dayOfWeek = new Date(year, currentMonth, i).getDay();
+
+        dayDiv.className = 'calendar-day' + (dayOfWeek === 0 ? ' sun' : dayOfWeek === 6 ? ' sat' : '');
+        dayDiv.innerText = i;
+
+        // 저장된 데이터에 이 날짜가 있으면 '연가(leave)' 색상 칠하기
+        if (savedLeaves.includes(currentDateStr)) {
+          dayDiv.classList.add('leave');
+        }
+
+        // 클릭했을 때 이벤트
+        dayDiv.onclick = () => toggleLeave(dayDiv, currentDateStr);
+        grid.appendChild(dayDiv);
+      }
+
+      document.getElementById('currentMonthLabel').innerText = `${year}년 ${currentMonth + 1}월`;
+      updateLeaveSummary();
+    }
+
+    // 달 넘기기 버튼 로직
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) currentMonth = 0;
+      if (currentMonth > 11) currentMonth = 11;
+      renderCalendar();
+    }
+
+    // 연가 클릭 시 저장 및 색상 변경 로직
+    function toggleLeave(element, dateStr) {
+      let savedLeaves = JSON.parse(localStorage.getItem('leaves_2026')) || [];
+      
+      if (savedLeaves.includes(dateStr)) {
+        // 이미 연가면 취소 (배열에서 제거)
+        savedLeaves = savedLeaves.filter(d => d !== dateStr);
+        element.classList.remove('leave');
+      } else {
+        // 연가가 아니면 등록 (배열에 추가)
+        savedLeaves.push(dateStr);
+        element.classList.add('leave');
+      }
+      
+      // 내 컴퓨터에 다시 저장
+      localStorage.setItem('leaves_2026', JSON.stringify(savedLeaves));
+      updateLeaveSummary();
+    }
+
+    // 하단 총 연가 일수 업데이트 로직
+    function updateLeaveSummary() {
+      const savedLeaves = JSON.parse(localStorage.getItem('leaves_2026')) || [];
+      document.getElementById('leaveSummary').innerText = `2026년 총 연가 사용: ${savedLeaves.length}일`;
+    }
+
+    // 웹페이지 열릴 때 달력 최초 그리기
+    renderCalendar();
+    // 점심 메뉴 랜덤 추천 로직
+function pickRandomMenu() {
+  const input = document.getElementById('menuList').value;
+  if (!input) { alert("메뉴를 먼저 입력해주세요!"); return; }
+  const menus = input.split(',').map(m => m.trim());
+  const randomMenu = menus[Math.floor(Math.random() * menus.length)];
+  document.getElementById('lunchResult').innerText = `오늘의 추천 메뉴: ${randomMenu}`;
+}
+  </script>
+</body>
+</html>
